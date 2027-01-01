@@ -411,6 +411,244 @@ footer {
   }
 }
 
+/* Predictive shipment risk */
+
+.risk-prediction-section {
+  margin-top: 28px;
+}
+
+.risk-prediction-header,
+.risk-result-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.risk-prediction-header h2 {
+  margin-bottom: 7px;
+}
+
+.risk-prediction-header p,
+.risk-model-warning,
+.risk-explanation-method,
+.risk-evaluation-note {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.model-metric {
+  color: #7dd3fc;
+  background: #0c2d42;
+  border: 1px solid #155e75;
+  border-radius: 20px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.risk-model-warning {
+  margin: 18px 0;
+  padding: 12px 14px;
+  background: #0f172a;
+  border-left: 3px solid #f59e0b;
+}
+
+.risk-input-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.risk-input-field {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.risk-input-field > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.risk-input-field small {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.risk-input-field input {
+  width: 100%;
+  padding: 11px;
+  color: #f8fafc;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.risk-input-field input:focus {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+}
+
+.risk-form-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.risk-form-actions p {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.risk-form-actions button {
+  flex: 0 0 auto;
+  padding: 11px 18px;
+  color: white;
+  background: #0284c7;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.risk-form-actions button:hover:not(:disabled) {
+  background: #0369a1;
+}
+
+.risk-form-actions button:disabled {
+  background: #334155;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.risk-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.risk-confirmation input {
+  width: 16px;
+  height: 16px;
+  accent-color: #0284c7;
+}
+
+.risk-prediction-message {
+  margin-top: 14px;
+  color: #94a3b8;
+}
+
+.risk-prediction-message.error {
+  color: #fca5a5;
+}
+
+.risk-prediction-result {
+  margin-top: 26px;
+  padding: 20px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+}
+
+.risk-result-heading h3 {
+  font-size: 19px;
+}
+
+.risk-probabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 24px;
+}
+
+.risk-probability > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: #cbd5e1;
+  font-size: 12px;
+}
+
+.risk-probability-track {
+  height: 8px;
+  overflow: hidden;
+  background: #334155;
+  border-radius: 5px;
+}
+
+.risk-probability-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.risk-probability-fill.high {
+  background: #ef4444;
+}
+
+.risk-probability-fill.moderate {
+  background: #f59e0b;
+}
+
+.risk-probability-fill.low {
+  background: #22c55e;
+}
+
+.risk-prediction-result h4 {
+  margin-bottom: 6px;
+}
+
+.risk-explanation-list {
+  padding-left: 20px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.risk-explanation-list li + li {
+  margin-top: 4px;
+}
+
+.risk-range-warning {
+  margin-top: 14px;
+  color: #fbbf24;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.risk-evaluation-note {
+  margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .risk-input-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .risk-prediction-header,
+  .risk-form-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .risk-input-grid,
+  .risk-probabilities {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 /* =====================================
    TEMPERATURE MONITORING

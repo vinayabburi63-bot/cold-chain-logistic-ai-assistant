@@ -1,0 +1,74 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+    ports:
+      - "${SQL_SERVER_EXTERNAL_PORT:-1433}:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -C -b
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      SQL_SERVER_USER: ${SQL_SERVER_USER:-sa}
+      SQL_SERVER_PASSWORD: ${SQL_SERVER_PASSWORD:?Set SQL_SERVER_PASSWORD in .env}
+      SQL_SERVER_HOST: sqlserver
+      SQL_SERVER_PORT: 1433
+      SQL_SERVER_DB: ${SQL_SERVER_DB:-ColdChain}
+      SQL_SERVER_DRIVER: ODBC Driver 18 for SQL Server
+      SQL_SERVER_TRUST_CERT: ${SQL_SERVER_TRUST_CERT:-yes}
+      CREATE_DATABASE_IF_MISSING: ${CREATE_DATABASE_IF_MISSING:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CSV_PATH: ${SHIPMENT_DATASET_PATH:-/app/data/raw/dynamic_supply_chain_logistics_dataset.csv}
+      RISK_DATASET_PATH: ${SHIPMENT_DATASET_PATH:-/app/data/raw/dynamic_supply_chain_logistics_dataset.csv}
+      RISK_MODEL_PATH: /app/ml/artifacts/shipment-risk.joblib
+    ports:
+      - "8000:8000"
+    volumes:
+      - risk-models:/app/ml/artifacts
+      - ./data:/app/data:ro
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  sql-data:
+  risk-models:

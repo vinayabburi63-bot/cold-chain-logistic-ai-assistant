@@ -1,28 +1,19 @@
-import os
-import pymssql
-from dotenv import load_dotenv
+from sqlalchemy import text
 
-load_dotenv()
+from backend.database import engine
 
-conn = pymssql.connect(
-    server=os.getenv("SQL_SERVER_HOST"),
-    port=os.getenv("SQL_SERVER_PORT"),
-    user=os.getenv("SQL_SERVER_USER"),
-    password=os.getenv("SQL_SERVER_PASSWORD"),
-    database=os.getenv("SQL_SERVER_DB"),
-)
-cur = conn.cursor()
 
-cur.execute("SELECT COUNT(*) FROM dbo.supply_chain")
-print("Total rows:", cur.fetchone()[0])
+with engine.connect() as connection:
+    total = connection.execute(
+        text("SELECT COUNT(*) FROM dbo.supply_chain")
+    ).scalar_one()
+    print("Total rows:", total)
 
-cur.execute("""
-    SELECT risk_classification, COUNT(*)
-    FROM dbo.supply_chain
-    GROUP BY risk_classification
-""")
-for row in cur.fetchall():
-    print(row)
-
-conn.close()
+    rows = connection.execute(text("""
+        SELECT risk_classification, COUNT(*)
+        FROM dbo.supply_chain
+        GROUP BY risk_classification
+    """)).all()
+    for row in rows:
+        print(row)
 

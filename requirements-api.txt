@@ -1,0 +1,10 @@
+# Minimal production API/model dependencies (Python 3.12).
+fastapi==0.116.1
+httpx==0.28.1
+pandas==3.0.5
+pydantic==2.12.5
+pyodbc==5.3.0
+python-dotenv==1.2.3
+scikit-learn==1.9.0
+SQLAlchemy==2.0.52
+uvicorn[standard]==0.35.0
