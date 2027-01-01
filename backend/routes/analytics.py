@@ -1,5 +1,6 @@
 
 import json
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from backend.database import engine
 
 
 router = APIRouter()
+LOGGER = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ANOMALY_FILE = PROJECT_ROOT / "ml" / "anomaly_results.csv"
@@ -88,6 +90,7 @@ def risk_summary():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Shipment risk summary query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve shipment risk summary."
@@ -141,6 +144,7 @@ def shipment_summary():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Shipment summary query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve shipment summary."
@@ -225,6 +229,7 @@ def delay_analysis():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Shipment delay analysis query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to calculate shipment delay analysis."
@@ -270,6 +275,7 @@ def monthly_trend():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Monthly shipment trend query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve monthly shipment trends."
@@ -591,6 +597,7 @@ def get_shipment_detail(timestamp: str):
         raise
 
     except SQLAlchemyError:
+        LOGGER.exception("Shipment detail query failed.")
         raise HTTPException(
             status_code=500,
             detail="Database error while retrieving shipment details."
@@ -786,6 +793,7 @@ def get_temperature_config():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Temperature configuration query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve temperature configuration."
@@ -838,6 +846,7 @@ def update_temperature_config(payload: TemperatureThresholdUpdate):
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Temperature threshold update failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to update temperature thresholds."
@@ -864,6 +873,7 @@ def refresh_temperature_alerts():
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Temperature alert refresh failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to refresh temperature alerts."
@@ -1018,6 +1028,7 @@ def get_temperature_alerts(
         }
 
     except SQLAlchemyError:
+        LOGGER.exception("Temperature alert history query failed.")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve temperature alert history."

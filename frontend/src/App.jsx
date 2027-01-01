@@ -21,7 +21,7 @@ import {
 
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e"];
 const RECORDS_PER_PAGE = 10;
 
@@ -40,6 +40,13 @@ function App() {
   const [summary, setSummary] = useState(null);
   const [delay, setDelay] = useState(null);
   const [monthlyTrend, setMonthlyTrend] = useState([]);
+  const [riskModelInfo, setRiskModelInfo] = useState(null);
+  const [riskInputs, setRiskInputs] = useState({});
+  const [riskPrediction, setRiskPrediction] = useState(null);
+  const [riskModelLoading, setRiskModelLoading] = useState(true);
+  const [riskPredictionLoading, setRiskPredictionLoading] = useState(false);
+  const [riskPredictionError, setRiskPredictionError] = useState("");
+  const [riskValuesConfirmed, setRiskValuesConfirmed] = useState(false);
 
   // Anomaly data
   const [anomalies, setAnomalies] = useState([]);
@@ -138,6 +145,63 @@ function App() {
 
     fetchDashboardData();
   }, []);
+
+  // Load the model's input schema and training reference values.
+  useEffect(() => {
+    const fetchRiskModelInfo = async () => {
+      try {
+        setRiskModelLoading(true);
+        const response = await axios.get(`${API_URL}/shipments/risk-model`, {
+          timeout: 60000
+        });
+        setRiskModelInfo(response.data);
+        setRiskInputs(Object.fromEntries(
+          response.data.features.map((feature) => [
+            feature.name,
+            String(feature.reference_value)
+          ])
+        ));
+      } catch (err) {
+        setRiskPredictionError(
+          err.response?.data?.detail ||
+          (err.request
+            ? "Could not load the risk model. Check the backend and training dataset."
+            : err.message)
+        );
+      } finally {
+        setRiskModelLoading(false);
+      }
+    };
+
+    fetchRiskModelInfo();
+  }, []);
+
+  const predictShipmentRisk = async (event) => {
+    event.preventDefault();
+    try {
+      setRiskPredictionLoading(true);
+      setRiskPredictionError("");
+      const payload = Object.fromEntries(
+        Object.entries(riskInputs).map(([name, value]) => [name, Number(value)])
+      );
+      const response = await axios.post(
+        `${API_URL}/shipments/predict-risk`,
+        payload,
+        { timeout: 30000 }
+      );
+      setRiskPrediction(response.data);
+    } catch (err) {
+      setRiskPrediction(null);
+      setRiskPredictionError(
+        err.response?.data?.detail ||
+        (err.request
+          ? "Could not connect to the prediction API."
+          : err.message)
+      );
+    } finally {
+      setRiskPredictionLoading(false);
+    }
+  };
 
   // Fetch anomaly records from backend
   // Pagination and filtering happen on the server
@@ -396,6 +460,10 @@ function App() {
             Risk Analysis
           </a>
 
+          <a href="#predict-risk">
+            Predict Shipment Risk
+          </a>
+
           <a href="#delay">
             Delay Analysis
           </a>
@@ -541,6 +609,139 @@ function App() {
             </div>
           </div>
 
+        </section>
+
+        {/* Predictive Risk */}
+        <section className="chart-card risk-prediction-section" id="predict-risk">
+          <div className="risk-prediction-header">
+            <div>
+              <h2>Predict Shipment Risk</h2>
+              <p>Estimate risk from current shipment conditions and review the model's strongest input sensitivities.</p>
+            </div>
+            {riskModelInfo && (
+              <span className="model-metric">
+                Holdout F1: {(riskModelInfo.holdout_metrics.macro_f1 * 100).toFixed(1)}%
+                {" · "}
+                Majority baseline: {(riskModelInfo.holdout_metrics.majority_baseline_macro_f1 * 100).toFixed(1)}%
+              </span>
+            )}
+          </div>
+
+          <p className="risk-model-warning">
+            {riskModelInfo?.warning || "Predictions are estimates from historical data, not live carrier or sensor signals."}
+            {riskModelInfo && !riskModelInfo.probabilities_calibrated && " Class probabilities are uncalibrated model scores."}
+            {riskModelInfo && (
+              <> Chronological holdout: {riskModelInfo.holdout_rows.toLocaleString()} later records.</>
+            )}
+          </p>
+
+          {riskModelLoading ? (
+            <p className="risk-prediction-message">Loading model and input schema…</p>
+          ) : riskModelInfo ? (
+            <form className="risk-prediction-form" onSubmit={predictShipmentRisk}>
+              <div className="risk-input-grid">
+                {riskModelInfo.features.map((feature) => (
+                  <label key={feature.name} className="risk-input-field">
+                    <span>{feature.label}</span>
+                    <small>{feature.unit}</small>
+                    <input
+                      type="number"
+                      name={feature.name}
+                      min={feature.minimum}
+                      max={feature.maximum}
+                      step="any"
+                      required
+                      value={riskInputs[feature.name] ?? ""}
+                      onChange={(event) => {
+                        setRiskInputs((current) => ({
+                          ...current,
+                          [feature.name]: event.target.value
+                        }));
+                        setRiskValuesConfirmed(false);
+                        setRiskPrediction(null);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <div className="risk-form-actions">
+                <p>Inputs start at historical training medians. Replace them with current shipment measurements; do not treat the prefilled values as an assessment.</p>
+                <button type="submit" disabled={riskPredictionLoading || !riskValuesConfirmed}>
+                  {riskPredictionLoading ? "Assessing…" : "Predict Risk"}
+                </button>
+              </div>
+
+              <label className="risk-confirmation">
+                <input
+                  type="checkbox"
+                  checked={riskValuesConfirmed}
+                  onChange={(event) => setRiskValuesConfirmed(event.target.checked)}
+                />
+                I confirm these values reflect the shipment being assessed.
+              </label>
+            </form>
+          ) : null}
+
+          {riskPredictionError && (
+            <p className="risk-prediction-message error" role="alert">{riskPredictionError}</p>
+          )}
+
+          {riskPrediction && (
+            <div className="risk-prediction-result" aria-live="polite">
+              <div className="risk-result-heading">
+                <h3>Prediction</h3>
+                <span className={`risk-badge ${
+                  riskPrediction.predicted_risk === "High Risk"
+                    ? "high"
+                    : riskPrediction.predicted_risk === "Moderate Risk"
+                    ? "moderate"
+                    : "low"
+                }`}>
+                  {riskPrediction.predicted_risk}
+                </span>
+              </div>
+
+              <div className="risk-probabilities">
+                {Object.entries(riskPrediction.probabilities).map(([label, value]) => (
+                  <div className="risk-probability" key={label}>
+                    <div><span>{label}</span><strong>{(value * 100).toFixed(1)}%</strong></div>
+                    <div className="risk-probability-track">
+                      <span
+                        className={`risk-probability-fill ${
+                          label === "High Risk" ? "high" : label === "Moderate Risk" ? "moderate" : "low"
+                        }`}
+                        style={{ width: `${value * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <h4>Largest input sensitivities</h4>
+              <p className="risk-explanation-method">{riskPrediction.explanation_method}</p>
+              <ul className="risk-explanation-list">
+                {riskPrediction.explanations.map((item) => (
+                  <li key={item.feature}>
+                    <strong>{item.label}</strong>: changing from reference {Number(item.reference_value).toFixed(2)} to {Number(item.value).toFixed(2)} {item.probability_change >= 0 ? "increased" : "decreased"} the predicted-class probability by {Math.abs(item.probability_change * 100).toFixed(1)} percentage points.
+                  </li>
+                ))}
+              </ul>
+
+              {riskPrediction.out_of_training_range_features.length > 0 && (
+                <p className="risk-range-warning">
+                  Outside the training data range: {riskPrediction.out_of_training_range_features.join(", ")}. Treat this estimate with extra caution.
+                </p>
+              )}
+
+              <p className="risk-evaluation-note">
+                Holdout macro-F1: {(riskPrediction.model.holdout_metrics.macro_f1 * 100).toFixed(1)}% ·
+                balanced accuracy: {(riskPrediction.model.holdout_metrics.balanced_accuracy * 100).toFixed(1)}%.
+                Majority-baseline macro-F1: {(riskPrediction.model.holdout_metrics.majority_baseline_macro_f1 * 100).toFixed(1)}%.
+                Probabilities are uncalibrated; these are historical offline metrics, not a guarantee of live performance.
+              </p>
+            </div>
+          )}
         </section>
 
         {/* Monthly Shipment Trend */}
